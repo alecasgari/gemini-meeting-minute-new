@@ -366,6 +366,10 @@ msgid "-- Select Company --"
 msgstr "-- انتخاب شرکت --"
 
 # Manually added entry
+msgid "Tina ERP"
+msgstr "تینا ERP"
+
+# Manually added entry
 msgid "Rabe Al Mustaqbal"
 msgstr "ربیع المستقبل"
 
