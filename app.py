@@ -1178,6 +1178,37 @@ def print_meeting(meeting_id):
     except Exception:
         date_jalali = None
 
+    jalali_months = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+                     'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند']
+
+    def jalali_long(d):
+        jy, jm, jd = gregorian_to_jalali(d.year, d.month, d.day)
+        return to_persian_digits(f"{jd} {jalali_months[jm - 1]} {jy}") if lang == 'fa' else f"{jd} {jalali_months[jm - 1]} {jy}"
+
+    def date_label(value):
+        """Action-item deadline: Jalali for fa, Gregorian for en. Accepts 'YYYY-MM-DD' or a date."""
+        if not value:
+            return ''
+        d = value
+        if isinstance(value, str):
+            try:
+                d = datetime.date.fromisoformat(normalize_digits(value).strip()[:10])
+            except ValueError:
+                return to_persian_digits(value)
+        if lang == 'fa':
+            jy, jm, jd = gregorian_to_jalali(d.year, d.month, d.day)
+            return to_persian_digits(f"{jy:04d}/{jm:02d}/{jd:02d}")
+        return d.strftime('%d %b %Y')
+
+    try:
+        md = meeting.meeting_date
+        date_jalali_long = jalali_long(md)
+        date_gregorian_long = md.strftime('%d %B %Y') if lang != 'fa' else to_persian_digits(md.strftime('%Y/%m/%d'))
+    except Exception:
+        date_jalali_long = date_gregorian_long = ''
+
+    minutes_lines = [ln.strip() for ln in (meeting.minutes or '').splitlines() if ln.strip()]
+
     return render_template(
         'pdf/meeting_print.html',
         meeting=meeting,
@@ -1188,6 +1219,10 @@ def print_meeting(meeting_id):
         lang=lang,
         company_display=company_display,
         date_jalali=date_jalali,
+        date_jalali_long=date_jalali_long,
+        date_gregorian_long=date_gregorian_long,
+        date_label=date_label,
+        minutes_lines=minutes_lines,
         pnum=to_persian_digits,
         logo_url=logo_url,
         fa_regular_url=fa_regular_url,
