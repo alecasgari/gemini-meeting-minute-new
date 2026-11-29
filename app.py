@@ -313,14 +313,14 @@ class MeetingForm(FlaskForm):
     meeting_date = DateField(_l('Meeting Date'), format='%Y-%m-%d', validators=[DataRequired()])
     company = SelectField(_l('Company'),
                           choices=[
-                              ('', _l('-- Select Company --')),
+                              ('Tina ERP', _l('Tina ERP')),
                               ('Rabe Al Mustaqbal', _l('Rabe Al Mustaqbal')),
                               ('Rahkar Gasht', _l('Rahkar Gasht')),
                               ('EazyMig', _l('EazyMig')),
                               ('Abu Dhabi', _l('Abu Dhabi')),
                               ('Other', _l('Other'))
                           ],
-                          default='',
+                          default='Tina ERP',
                           validators=[Optional()])
     attendees = FieldList(StringField(_l('Attendee')), min_entries=0, label=_l('Attendees'))
     agenda_items = FieldList(StringField(_l('Agenda Item')), min_entries=0, label=_l('Agenda Items'))
@@ -482,7 +482,7 @@ def meetings_list():
 
     meetings_data_full = []
     default_logo_filename = 'default_logo.png'
-    logo_mapping = {'Rabe Al Mustaqbal': 'rabe_al_mustaqbal.png','Rahkar Gasht': 'rahkar_gasht.png','EazyMig': 'eazymig.png','Abu Dhabi': 'abu_dhabi.png','Other': default_logo_filename}
+    logo_mapping = {'Tina ERP': 'tina_erp.png','Rabe Al Mustaqbal': 'rabe_al_mustaqbal.png','Rahkar Gasht': 'rahkar_gasht.png','EazyMig': 'eazymig.png','Abu Dhabi': 'abu_dhabi.png','Other': default_logo_filename}
 
     today = datetime.date.today()
     for meeting in all_meetings:
@@ -556,7 +556,7 @@ def meetings_list():
     start = (page - 1) * per_page
     end = start + per_page
     meetings_data = meetings_data_filtered[start:end]
-    companies = ['Rabe Al Mustaqbal', 'Rahkar Gasht', 'EazyMig', 'Abu Dhabi', 'Other']
+    companies = ['Tina ERP', 'Rabe Al Mustaqbal', 'Rahkar Gasht', 'EazyMig', 'Abu Dhabi', 'Other']
 
     return render_template('meetings.html', title=_('My Meetings'), meetings_data=meetings_data,
                            page=page, total_pages=total_pages, total=total, q=q,
@@ -652,7 +652,7 @@ def meeting_detail(meeting_id):
 
     company_name = meeting.company
     default_logo_filename = 'default_logo.png'
-    logo_mapping = {'Rabe Al Mustaqbal': 'rabe_al_mustaqbal.png','Rahkar Gasht': 'rahkar_gasht.png','EazyMig': 'eazymig.png','Abu Dhabi': 'abu_dhabi.png','Other': default_logo_filename}
+    logo_mapping = {'Tina ERP': 'tina_erp.png','Rabe Al Mustaqbal': 'rabe_al_mustaqbal.png','Rahkar Gasht': 'rahkar_gasht.png','EazyMig': 'eazymig.png','Abu Dhabi': 'abu_dhabi.png','Other': default_logo_filename}
     logo_filename = meeting.company_logo if getattr(meeting, 'company_logo', None) else logo_mapping.get(company_name, default_logo_filename)
     if not logo_filename: logo_filename = default_logo_filename
     logo_path_check = os.path.join(basedir, 'static', 'images', logo_filename)
@@ -872,6 +872,7 @@ def print_meeting(meeting_id):
     # Logo mapping
     default_logo_filename = 'default_logo.png'
     logo_mapping = {
+        'Tina ERP': 'tina_erp.png',
         'Rabe Al Mustaqbal': 'rabe_al_mustaqbal.png',
         'Rahkar Gasht': 'rahkar_gasht.png',
         'EazyMig': 'eazymig.png',
