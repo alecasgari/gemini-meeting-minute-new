@@ -1207,7 +1207,15 @@ def print_meeting(meeting_id):
     except Exception:
         date_jalali_long = date_gregorian_long = ''
 
-    minutes_lines = [ln.strip() for ln in (meeting.minutes or '').splitlines() if ln.strip()]
+    # One numbered item per non-empty line; drop a leading manual bullet ("- ", "• ", "* ")
+    # so it doesn't double up with the item number.
+    minutes_lines = []
+    for ln in (meeting.minutes or '').splitlines():
+        ln = ln.strip()
+        if ln[:1] in ('-', '•', '*', '–', '—') and ln[1:2] in (' ', '\t'):
+            ln = ln[2:].strip()
+        if ln:
+            minutes_lines.append(ln)
 
     return render_template(
         'pdf/meeting_print.html',
