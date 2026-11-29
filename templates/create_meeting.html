@@ -131,6 +131,7 @@
                             {% endif %}
                             {% for action_entry in form.action_items %}
                                 <div class="action-item-group border p-3 mb-3 rounded-3 bg-light">
+                                    {{ action_entry.form.id() }}
                                     <div class="mb-2">
                                         <label for="{{ action_entry.form.description.id }}" class="form-label">{{ current_locale=='fa' and 'توضیح' or _('Description') }}</label>
                                         {{ action_entry.form.description(class="form-control rounded-3", rows="2", placeholder=(current_locale=='fa' and 'توضیح اقدام...' or _('Action description...'))) }}

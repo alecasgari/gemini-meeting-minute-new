@@ -53,7 +53,7 @@
                         {% for m in recent_meetings %}
                         <a href="{{ url_for('meeting_detail', meeting_id=m.id) }}" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between">
                             <div class="me-2">{{ m.title }}</div>
-                            <div class="text-muted small">{{ current_locale=='fa' and pnum(m.meeting_date.strftime('%Y-%m-%d')) or m.meeting_date.strftime('%Y-%m-%d') }}</div>
+                            <div class="text-muted small">{{ current_locale=='fa' and pnum(format_jalali(m.meeting_date)) or m.meeting_date.strftime('%Y-%m-%d') }}</div>
                         </a>
                         {% endfor %}
                     </div>
@@ -71,7 +71,7 @@
             <p class="lead mb-4">{{ _('Welcome! Record, manage, and access your meeting minutes efficiently.') }}</p>
             <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
                 <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg px-4 gap-3">{{ _('Login') }}</a>
-                <a href="{{ url_for('register') }}" class="btn btn-outline-secondary btn-lg px-4">{{ _('Register') }}</a>
+                {% if allow_registration %}<a href="{{ url_for('register') }}" class="btn btn-outline-secondary btn-lg px-4">{{ _('Register') }}</a>{% endif %}
             </div>
         </div>
     </div>

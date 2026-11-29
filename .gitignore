@@ -26,6 +26,9 @@ node_modules/
 # Logs
 *.log
 
+# Local database backups (scripts/backup.sh)
+backups/
+
 # User uploads (kept on persistent volumes in prod)
 static/images/custom/
 static/images/avatars/

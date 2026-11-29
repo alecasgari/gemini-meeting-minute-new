@@ -5,6 +5,8 @@ services:
     build: .
     container_name: meeting-minutes-app-new
     restart: unless-stopped
+    env_file:
+      - .env
     volumes:
       - ./instance:/app/instance
       - ./static/images/custom:/app/static/images/custom      

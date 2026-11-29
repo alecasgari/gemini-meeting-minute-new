@@ -33,9 +33,10 @@ document.addEventListener('DOMContentLoaded', function() {
             if (icon) icon.textContent = effective === 'dark' ? 'dark_mode' : 'light_mode';
         }
         function initTheme() {
+            const server = root.getAttribute('data-server-theme');
             let saved = 'auto';
             try { saved = localStorage.getItem(THEME_KEY) || 'auto'; } catch(e) {}
-            applyTheme(saved);
+            applyTheme(server || saved);
             mql.addEventListener('change', () => {
                 let current = 'auto';
                 try { current = localStorage.getItem(THEME_KEY) || 'auto'; } catch(e) {}
@@ -48,6 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
             e.preventDefault();
             const selected = el.getAttribute('data-theme');
             applyTheme(selected);
+            if (window.mmPersistTheme) window.mmPersistTheme(selected);
         });
         initTheme();
     })();
@@ -231,6 +233,12 @@ document.addEventListener('DOMContentLoaded', function() {
             const newItemDiv = document.createElement('div');
             newItemDiv.classList.add('action-item-group', 'border', 'p-3', 'mb-3', 'rounded');
 
+            const idInput = document.createElement('input');
+            idInput.type = 'hidden';
+            idInput.name = `action_items-${currentItemCount}-id`;
+            idInput.value = '';
+            newItemDiv.appendChild(idInput);
+
             const descDiv = document.createElement('div');
             descDiv.classList.add('mb-2');
             const descLabel = document.createElement('label');
@@ -332,6 +340,25 @@ document.addEventListener('DOMContentLoaded', function() {
     if (attendeesContainer) {
         attendeesContainer.addEventListener('input', function(e){ if (e.target && e.target.name && e.target.name.startsWith('attendees-')) refreshAllAssigneeSelects(); });
         attendeesContainer.addEventListener('click', function(e){ if (e.target.closest('.remove-attendee-item')) setTimeout(refreshAllAssigneeSelects, 0); });
+    }
+
+    function reindexFields(container, itemSelector, prefix) {
+        if (!container) return;
+        const pattern = new RegExp('^' + prefix + '-\\d+');
+        Array.from(container.querySelectorAll(itemSelector)).forEach(function(row, i) {
+            row.querySelectorAll('input, textarea, select').forEach(function(el) {
+                if (el.name) el.name = el.name.replace(pattern, prefix + '-' + i);
+                if (el.id) el.id = el.id.replace(pattern, prefix + '-' + i);
+            });
+        });
+    }
+    const meetingForm = document.getElementById('agenda-items-container') && document.getElementById('agenda-items-container').closest('form');
+    if (meetingForm) {
+        meetingForm.addEventListener('submit', function() {
+            reindexFields(document.getElementById('agenda-items-container'), '.agenda-item', 'agenda_items');
+            reindexFields(document.getElementById('attendees-container'), '.attendee-item', 'attendees');
+            reindexFields(document.getElementById('action-items-container'), '.action-item-group', 'action_items');
+        });
     }
 
     // First load
