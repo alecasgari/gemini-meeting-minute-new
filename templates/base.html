@@ -2,10 +2,37 @@
 {# Determine language direction based on current locale injected from context_processor #}
 {% set lang_code = current_locale %}
 {% set text_dir = 'rtl' if lang_code == 'fa' else 'ltr' %}
-<html lang="{{ lang_code }}" dir="{{ text_dir }}">
+<html lang="{{ lang_code }}" dir="{{ text_dir }}" {% if ui_theme %}data-server-theme="{{ ui_theme }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+    (function () {
+        var server = document.documentElement.getAttribute('data-server-theme');
+        var stored = null;
+        try { stored = localStorage.getItem('mm_theme'); } catch (e) {}
+        var mode = server || stored || 'auto';
+        function effective(m) {
+            if (m === 'auto') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            return m === 'dark' ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-theme', effective(mode));
+        window.mmPersistTheme = function (chosen) {
+            try { localStorage.setItem('mm_theme', chosen); } catch (e) {}
+            document.documentElement.setAttribute('data-theme', effective(chosen));
+            var authed = document.body && document.body.getAttribute('data-authenticated') === '1';
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            if (!authed || !meta) return;
+            fetch("{{ url_for('set_theme') }}", {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': meta.getAttribute('content')},
+                body: JSON.stringify({theme: chosen})
+            }).catch(function () {});
+        };
+    })();
+    </script>
     <title>{% block title %}{% endblock %} - {{ _('Meeting Minutes') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -77,7 +104,7 @@
         .jalali-datepicker { z-index: 20000 !important; }
     </style>
 </head>
-<body class="d-flex flex-column min-vh-100 bg-body-tertiary page-bg" data-locale="{{ current_locale }}">
+<body class="d-flex flex-column min-vh-100 bg-body-tertiary page-bg" data-locale="{{ current_locale }}" data-authenticated="{{ '1' if current_user.is_authenticated else '0' }}">
     <div class="toast-container">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -100,15 +127,21 @@
                     <div id="welcomeText" class="small text-muted">{{ 'خوش آمدید' if text_dir=='rtl' else _('Welcome') }}{% if current_user.is_authenticated %} {{ current_user.username }}{% endif %} | <span id="currentDateTime"></span></div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <form class="d-none d-md-flex" method="get" action="{{ url_for('meetings_list') }}">
+                    <form class="d-flex" method="get" action="{{ url_for('meetings_list') }}">
                         <input name="q" class="form-control form-control-sm search-input" placeholder="{{ 'جستجو در کل سایت...' if text_dir=='rtl' else _('Search...') }}" />
                     </form>
                     <div class="theme-switch" id="themeToggle" role="button" aria-label="Theme toggle">
                         <div class="knob"><span class="material-symbols-rounded">light_mode</span></div>
                     </div>
                     <div class="d-flex align-items-center gap-2 ms-2">
-                        <a class="btn btn-outline-secondary btn-sm p-1" href="{{ url_for('set_language', lang_code='fa') }}" title="فارسی"><img class="flag-icon" src="{{ url_for('static', filename='images/flag-for-iran-svgrepo-com.svg') }}" alt="fa"></a>
-                        <a class="btn btn-outline-secondary btn-sm p-1" href="{{ url_for('set_language', lang_code='en') }}" title="English"><img class="flag-icon" src="{{ url_for('static', filename='images/england-svgrepo-com.svg') }}" alt="en"></a>
+                        <form method="post" action="{{ url_for('set_language', lang_code='fa') }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-outline-secondary btn-sm p-1" type="submit" title="فارسی"><img class="flag-icon" src="{{ url_for('static', filename='images/flag-for-iran-svgrepo-com.svg') }}" alt="fa"></button>
+                        </form>
+                        <form method="post" action="{{ url_for('set_language', lang_code='en') }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-outline-secondary btn-sm p-1" type="submit" title="English"><img class="flag-icon" src="{{ url_for('static', filename='images/england-svgrepo-com.svg') }}" alt="en"></button>
+                        </form>
                         {% if current_user.is_authenticated %}
                         {% set avatar = current_user.avatar_path and url_for('static', filename='images/' + current_user.avatar_path) or url_for('static', filename='images/default_avatar.svg') %}
                         <a class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" href="{{ url_for('settings') }}?tab=account" title="{{ _('Account Settings') }}">
@@ -144,7 +177,10 @@
                        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('settings') }}?tab=account" title="{{ _('Profile') }}"><i class="bi bi-person"></i></a>
                    </div>
                    {% if current_user.is_authenticated %}
-                   <a class="btn btn-outline-danger btn-sm" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> {{ _('Logout') }}</a>
+                   <form method="post" action="{{ url_for('logout') }}" class="d-inline">
+                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                       <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right"></i> {{ _('Logout') }}</button>
+                   </form>
                    {% endif %}
                 </div>
             </div>
@@ -170,7 +206,10 @@
                        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('settings') }}?tab=account" title="{{ _('Profile') }}"><i class="bi bi-person"></i></a>
                    </div>
                    {% if current_user.is_authenticated %}
-                   <a class="btn btn-outline-danger btn-sm" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right"></i> {{ _('Logout') }}</a>
+                   <form method="post" action="{{ url_for('logout') }}" class="d-inline">
+                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                       <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-box-arrow-right"></i> {{ _('Logout') }}</button>
+                   </form>
                    {% endif %}
                 </div>
             </div>
@@ -216,8 +255,7 @@
                 toggle.addEventListener('click', ()=>{
                     const current = document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light';
                     const next = current==='dark'?'light':'dark';
-                    document.documentElement.setAttribute('data-theme', next);
-                    try{ localStorage.setItem('mm_theme', next); }catch(e){}
+                    if (window.mmPersistTheme) window.mmPersistTheme(next);
                 });
             }
             // Set dynamic header height for sidebar sizing

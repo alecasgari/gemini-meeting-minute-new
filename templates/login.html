@@ -37,7 +37,7 @@
             </form>
             <div class="mt-3 border-top pt-3">
                 <small class="text-muted">
-                    {{ _('Need an account?') }} <a class="ms-2" href="{{ url_for('register') }}">{{ _('Register here') }}</a>
+                    {% if allow_registration %}{{ _('Need an account?') }} <a class="ms-2" href="{{ url_for('register') }}">{{ _('Register here') }}</a>{% endif %}
                 </small>
                  <br>
                 <small class="text-muted">

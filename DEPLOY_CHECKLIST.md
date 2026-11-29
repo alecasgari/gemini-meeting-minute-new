@@ -4,6 +4,36 @@ This is the single source of truth for making any change (especially UI) and dep
 
 ---
 
+### Before the first boot of this version
+The app does not start without `SECRET_KEY`. On the server, from the repo directory:
+
+```bash
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+# Put that value in .env as SECRET_KEY=
+# Leave ALLOW_REGISTRATION=false unless you intentionally want open sign-up.
+# Leave SESSION_COOKIE_SECURE=true (the public site is HTTPS).
+```
+
+The container runs as uid/gid 1000 (`minutes`). These host directories must be writable by that user before `up -d`, including SQLite WAL files:
+
+```bash
+mkdir -p instance static/images/custom static/images/avatars
+sudo chown -R 1000:1000 instance static/images/custom static/images/avatars
+```
+
+Startup adds any missing user columns and stable action-item ids. Existing `instance/site.db` rows are kept. Take a backup first:
+
+```bash
+./scripts/backup.sh
+```
+
+Suggested cron (host, not inside the container):
+
+```cron
+15 3 * * * cd "$HOME/gemini-meeting-minute-new" && ./scripts/backup.sh >> "$HOME/meeting-minutes-backup.log" 2>&1
+```
+
 ### Flow
 - Make changes locally → Test locally → Commit & push to GitHub → Pull on server → Rebuild & restart containers → Verify.
 
@@ -22,6 +52,9 @@ git pull origin main
 Local terminal:
 ```bash
 git status
+cp -n .env.example .env
+# For http://127.0.0.1 set SESSION_COOKIE_SECURE=false in .env, and set SECRET_KEY.
+set -a && . ./.env && set +a
 python app.py
 ```
 Open http://127.0.0.1:5000 and verify pages (including /meetings and Print View).
